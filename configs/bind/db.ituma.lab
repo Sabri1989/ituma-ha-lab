@@ -1,0 +1,12 @@
+$TTL 604800
+@       IN      SOA     ns1.ituma.lab. admin.ituma.lab. (
+                        2026070601 ; Serial
+                        604800 ; Refresh
+                        86400 ; Retry
+                        2419200 ; Expire
+                        604800 ) ; Negative Cache TTL
+@       IN      NS      ns1.ituma.lab.
+ns1     IN      A       192.168.56.5
+lb-vip  IN      A       192.168.56.100
+web1    IN      A       192.168.56.20
+web2    IN      A       192.168.56.21

@@ -1,0 +1,102 @@
+cat > docker-compose.yml <<'EOF'
+version: '3.8'
+
+services:
+  # 1. خادم DNS (Bind9)
+  dns-server:
+    image: ubuntu:22.04
+    container_name: dns-server
+    networks:
+      lab-net:
+        ipv4_address: 192.168.56.5
+    volumes:
+      - ./configs/bind/db.ituma.lab:/etc/bind/db.ituma.lab
+    command: sleep infinity
+    stdin_open: true
+    tty: true
+
+  # 2. خادم DHCP (isc-dhcp-server)
+  dhcp-server:
+    image: ubuntu:22.04
+    container_name: dhcp-server
+    networks:
+      lab-net:
+        ipv4_address: 192.168.56.6
+    volumes:
+      - ./configs/dhcp/dhcpd.conf:/etc/dhcp/dhcpd.conf
+    command: sleep infinity
+
+  # 3. خادم NTP (Chrony)
+  ntp-server:
+    image: ubuntu:22.04
+    container_name: ntp-server
+    networks:
+      lab-net:
+        ipv4_address: 192.168.56.7
+    volumes:
+      - ./configs/ntp/chrony.conf:/etc/chrony/chrony.conf
+    command: sleep infinity
+
+  # 4. خادم FTP (vsftpd)
+  ftp-server:
+    image: ubuntu:22.04
+    container_name: ftp-server
+    networks:
+      lab-net:
+        ipv4_address: 192.168.56.8
+    volumes:
+      - ./configs/ftp/vsftpd.conf:/etc/vsftpd.conf
+    command: sleep infinity
+
+  # 5. موازن التحميل الرئيسي (Keepalived MASTER + HAProxy)
+  lb-master:
+    image: ubuntu:22.04
+    container_name: lb-master
+    networks:
+      lab-net:
+        ipv4_address: 192.168.56.10
+    volumes:
+      - ./configs/haproxy/haproxy.cfg:/etc/haproxy/haproxy.cfg
+      - ./configs/keepalived/master.conf:/etc/keepalived/keepalived.conf
+    cap_add:
+      - NET_ADMIN
+    command: sleep infinity
+
+  # 6. موازن التحميل الاحتياطي (Keepalived BACKUP + HAProxy)
+  lb-backup:
+    image: ubuntu:22.04
+    container_name: lb-backup
+    networks:
+      lab-net:
+        ipv4_address: 192.168.56.11
+    volumes:
+      - ./configs/haproxy/haproxy.cfg:/etc/haproxy/haproxy.cfg
+      - ./configs/keepalived/backup.conf:/etc/keepalived/keepalived.conf
+    cap_add:
+      - NET_ADMIN
+    command: sleep infinity
+
+  # 7. خادم الويب الخلفي الأول (Nginx)
+  web1:
+    image: nginx:latest
+    container_name: web1
+    networks:
+      lab-net:
+        ipv4_address: 192.168.56.20
+
+  # 8. خادم الويب الخلفي الثاني (Nginx)
+  web2:
+    image: nginx:latest
+    container_name: web2
+    networks:
+      lab-net:
+        ipv4_address: 192.168.56.21
+
+# تعريف الشبكة الداخلية (نفس التي أنشأناها يدوياً سابقاً)
+networks:
+  lab-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 192.168.56.0/24
+EOF
